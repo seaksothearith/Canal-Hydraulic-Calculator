@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canal Hydraulic Calculator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #64748b;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --border: #cbd5e1;
+            --header-bg: #f1f5f9;
+            --section-bg: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar */
+        header {
+            background: var(--header-bg);
+            padding: 15px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .btn-print {
+            background: white;
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: all 0.2s;
+        }
+        
+        .btn-print:hover {
+            background: #e2e8f0;
+        }
+
+        /* Canvas Section */
+        .canvas-wrapper {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas {
+            width: 100%;
+            max-width: 1000px;
+            height: 300px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        /* Spreadsheet Area */
+        .spreadsheet-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0; /* borders will handle separation */
+        }
+
+        @media (max-width: 800px) {
+            .spreadsheet-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sheet-panel {
+            padding: 20px;
+            border-right: 1px solid var(--border);
+        }
+        
+        .sheet-panel:last-child {
+            border-right: none;
+        }
+
+        h2 {
+            font-size: 1rem;
+            color: var(--secondary);
+            margin: 0 0 15px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--header-bg);
+            color: var(--secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* Section Rows */
+        tr.section-header td {
+            background-color: var(--section-bg);
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            padding: 6px 12px;
+        }
+
+        /* Input Styling to look like spreadsheet cells */
+        input[type="number"] {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 0;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            background: #eff6ff;
+            box-shadow: inset 0 0 0 2px var(--primary);
+            border-radius: 2px;
+        }
+
+        /* Dropdown Styling */
+        select.cell-select {
+            border: none;
+            background: transparent;
+            font-size: 0.85rem;
+            color: var(--secondary);
+            cursor: pointer;
+            width: 100%;
+            text-align: left; /* Changed alignment for better readability in column */
+            appearance: none; 
+            -webkit-appearance: none;
+            font-style: italic;
+        }
+        select.cell-select:focus {
+            outline: none;
+            color: var(--primary);
+            background: #eff6ff;
+        }
+
+        /* Result Values */
+        .res-value {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+
+        .highlight-row td {
+            background-color: #eff6ff;
+        }
+        
+        .highlight-value {
+            color: #00008b;
+            font-size: 1.2rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .status-sub { background: #dcfce7; color: #166534; }
+        .status-super { background: #fee2e2; color: #991b1b; }
+        
+        .unit-col {
+            width: 110px; /* Increased width to fit dropdown text */
+            color: var(--secondary);
+            font-size: 0.85rem;
+        }
+        
+        .symbol-col {
+            width: 50px;
+            text-align: center;
+            font-style: italic;
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Canal Hydraulic Calculator</h1>
+        <button class="btn-print" onclick="window.print()">Print / PDF</button>
+    </header>
+
+    <!-- Full Width Visualization -->
+    <div class="canvas-wrapper">
+        <canvas id="canalCanvas"></canvas>
+    </div>
+
+    <!-- Spreadsheet Area -->
+    <div class="spreadsheet-container">
+        
+        <!-- INPUT TABLE -->
+        <div class="sheet-panel">
+            <h2>Input Parameters</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th class="symbol-col">Sym</th>
+                        <th>Value</th>
+                        <th class="unit-col">Unit / Ref</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Geometry Section -->
+                    <tr class="section-header"><td colspan="4">Channel Geometry</td></tr>
+                    <tr>
+                        <td>Bottom Width</td>
+                        <td class="symbol-col">B</td>
+                        <td><input type="number" id="b" value="2.0" step="0.1"></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+                    <tr>
+                        <td>Side Slope (H:V)</td>
+                        <td class="symbol-col">z</td>
+                        <td><input type="number" id="z" value="1.5" step="0.1"></td>
+                        <td class="unit-col"></td>
+                    </tr>
+                    
+                    <!-- Berm Section -->
+                    <tr class="section-header"><td colspan="4">Berm Configuration</td></tr>
+                    <tr>
+                        <td>Berm Height</td>
+                        <td class="symbol-col">h1</td>
+                        <td><input type="number" id="h1" value="1.5" step="0.1"></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+                    <tr>
+                        <td>Berm Width</td>
+                        <td class="symbol-col">w1</td>
+                        <td><input type="number" id="w1" value="2.0" step="0.1"></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+
+                    <!-- Hydraulic Section -->
+                    <tr class="section-header"><td colspan="4">Hydraulic Conditions</td></tr>
+                    <tr>
+                        <td>Water Depth</td>
+                        <td class="symbol-col">d</td>
+                        <td><input type="number" id="d" value="2.5" step="0.1"></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+                    <tr>
+                        <td>Longitudinal Slope</td>
+                        <td class="symbol-col">S</td>
+                        <td><input type="number" id="s" value="0.001" step="0.0001"></td>
+                        <td class="unit-col">m/m</td>
+                    </tr>
+                    <tr>
+                        <td>Roughness Coeff.</td>
+                        <td class="symbol-col">n</td>
+                        <td><input type="number" id="n" value="0.025" step="0.001"></td>
+                        <td class="unit-col" style="padding: 0;">
+                            <select id="n_select" class="cell-select" onchange="updateNFromSelect()" style="width: 100%; height: 100%; padding: 8px 12px;">
+                                <option value="0.013">Concrete (Smooth)</option>
+                                <option value="0.015">Concrete (Rough)</option>
+                                <option value="0.020">Masonry</option>
+                                <option value="0.022">Earth (Clean)</option>
+                                <option value="0.025" selected>Earth (Gravel)</option>
+                                <option value="0.030">Earth (Weedy)</option>
+                                <option value="0.035">Natural Channel</option>
+                            </select>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- OUTPUT TABLE -->
+        <div class="sheet-panel">
+            <h2>Calculated Results</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th class="symbol-col">Sym</th>
+                        <th>Result</th>
+                        <th class="unit-col">Unit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Primary Results -->
+                    <tr class="section-header"><td colspan="4">Flow Capacity</td></tr>
+                    <tr class="highlight-row">
+                        <td><strong>Discharge</strong></td>
+                        <td class="symbol-col">Q</td>
+                        <td><span id="resQ" class="res-value highlight-value">0.000</span></td>
+                        <td class="unit-col">m³/s</td>
+                    </tr>
+                    <tr>
+                        <td>Mean Velocity</td>
+                        <td class="symbol-col">V</td>
+                        <td><span id="resV" class="res-value">0.000</span></td>
+                        <td class="unit-col">m/s</td>
+                    </tr>
+                    
+                    <!-- Geometric Properties -->
+                    <tr class="section-header"><td colspan="4">Geometric Properties</td></tr>
+                    <tr>
+                        <td>Cross-Section Area</td>
+                        <td class="symbol-col">A</td>
+                        <td><span id="resA" class="res-value">0.000</span></td>
+                        <td class="unit-col">m²</td>
+                    </tr>
+                    <tr>
+                        <td>Wetted Perimeter</td>
+                        <td class="symbol-col">P</td>
+                        <td><span id="resP" class="res-value">0.000</span></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+                    <tr>
+                        <td>Hydraulic Radius</td>
+                        <td class="symbol-col">R</td>
+                        <td><span id="resR" class="res-value">0.000</span></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+                    <tr>
+                        <td>Top Width (Water Surface)</td>
+                        <td class="symbol-col">T</td>
+                        <td><span id="resT" class="res-value">0.000</span></td>
+                        <td class="unit-col">m</td>
+                    </tr>
+
+                    <!-- Flow Regime -->
+                    <tr class="section-header"><td colspan="4">Flow Regime Check</td></tr>
+                    <tr>
+                        <td>Froude Number</td>
+                        <td class="symbol-col">Fr</td>
+                        <td><span id="resFr" class="res-value">0.000</span></td>
+                        <td class="unit-col">
+                            <span id="flowState" class="status-badge status-sub">SUB</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canalCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    function resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        calculateAndDraw();
+    }
+    
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Update input when dropdown changes
+    function updateNFromSelect() {
+        const select = document.getElementById('n_select');
+        const input = document.getElementById('n');
+        input.value = select.value;
+        calculateAndDraw();
+    }
+
+    function calculateAndDraw() {
+        // 1. Get Values
+        const B = parseFloat(document.getElementById('b').value) || 0;
+        const z = parseFloat(document.getElementById('z').value) || 0;
+        const h1 = parseFloat(document.getElementById('h1').value) || 0;
+        const w1 = parseFloat(document.getElementById('w1').value) || 0;
+        const d = parseFloat(document.getElementById('d').value) || 0;
+        const S = parseFloat(document.getElementById('s').value) || 0;
+        const n = parseFloat(document.getElementById('n').value) || 0.01;
+
+        // 2. Calculation
+        let A, P, T, R, V, Q, Fr;
+
+        if (d <= h1) {
+            A = (B + z * d) * d;
+            P = B + 2 * d * Math.sqrt(1 + z*z);
+            T = B + 2 * z * d;
+        } else {
+            const d2 = d - h1;
+            const areaBottom = (B + z * h1) * h1;
+            const topWidthInner = B + 2 * z * h1;
+            const bottomWidthOuter = topWidthInner + 2 * w1;
+            
+            A = areaBottom + (bottomWidthOuter + z * d2) * d2;
+            P = B + (2 * h1 * Math.sqrt(1 + z*z)) + (2 * w1) + (2 * d2 * Math.sqrt(1 + z*z));
+            T = bottomWidthOuter + 2 * z * d2;
+        }
+
+        R = P > 0 ? A / P : 0;
+        V = (1/n) * Math.pow(R, 2/3) * Math.pow(S, 0.5);
+        Q = A * V;
+        
+        const g = 9.81;
+        const Dh = T > 0 ? A / T : 0; 
+        Fr = (Dh > 0 && g > 0) ? V / Math.sqrt(g * Dh) : 0;
+
+        // 3. Update Table
+        document.getElementById('resQ').innerText = Q.toFixed(3);
+        document.getElementById('resV').innerText = V.toFixed(3);
+        document.getElementById('resA').innerText = A.toFixed(3);
+        document.getElementById('resP').innerText = P.toFixed(3);
+        document.getElementById('resR').innerText = R.toFixed(3);
+        document.getElementById('resT').innerText = T.toFixed(3);
+        document.getElementById('resFr').innerText = Fr.toFixed(3);
+
+        const badge = document.getElementById('flowState');
+        if (Fr < 1) {
+            badge.innerText = "Subcritical";
+            badge.className = "status-badge status-sub";
+        } else {
+            badge.innerText = "Supercritical";
+            badge.className = "status-badge status-super";
+        }
+
+        // 4. Draw
+        draw(B, z, h1, w1, d);
+    }
+
+    function draw(B, z, h1, w1, d) {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+        ctx.clearRect(0, 0, width, height);
+
+        const viewH = Math.max(d, h1) * 1.5 + 1; 
+        const topW_at_viewH = B + 2 * z * h1 + 2 * w1 + 2 * z * (viewH - h1);
+        const viewW = topW_at_viewH * 1.3;
+
+        const scale = Math.min(width / viewW, height / viewH);
+        const cx = width / 2;
+        const cy = height - 40;
+
+        const toPxX = (val) => cx + val * scale;
+        const toPxY = (val) => cy - val * scale;
+
+        const x_bot_L = -B/2;
+        const x_bot_R = B/2;
+        const x_berm_inner_L = x_bot_L - z * h1;
+        const x_berm_inner_R = x_bot_R + z * h1;
+        const x_berm_outer_L = x_berm_inner_L - w1;
+        const x_berm_outer_R = x_berm_inner_R + w1;
+
+        const drawHeight = Math.max(d + 0.5, h1 + 0.5);
+        const height_upper = drawHeight - h1;
+        const x_top_L = x_berm_outer_L - z * height_upper;
+        const x_top_R = x_berm_outer_R + z * height_upper;
+
+        // Ground Fill
+        ctx.beginPath();
+        ctx.moveTo(toPxX(x_top_L) - 20, toPxY(drawHeight));
+        ctx.lineTo(toPxX(x_top_L), toPxY(drawHeight));
+        ctx.lineTo(toPxX(x_berm_outer_L), toPxY(h1));
+        ctx.lineTo(toPxX(x_berm_inner_L), toPxY(h1));
+        ctx.lineTo(toPxX(x_bot_L), toPxY(0));
+        ctx.lineTo(toPxX(x_bot_R), toPxY(0));
+        ctx.lineTo(toPxX(x_berm_inner_R), toPxY(h1));
+        ctx.lineTo(toPxX(x_berm_outer_R), toPxY(h1));
+        ctx.lineTo(toPxX(x_top_R), toPxY(drawHeight));
+        ctx.lineTo(toPxX(x_top_R) + 20, toPxY(drawHeight));
+        ctx.lineTo(toPxX(x_top_R) + 20, height);
+        ctx.lineTo(toPxX(x_top_L) - 20, height);
+        ctx.closePath();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+
+        // Ground Line
+        ctx.beginPath();
+        ctx.moveTo(toPxX(x_top_L), toPxY(drawHeight)); 
+        ctx.lineTo(toPxX(x_berm_outer_L), toPxY(h1));
+        ctx.lineTo(toPxX(x_berm_inner_L), toPxY(h1));
+        ctx.lineTo(toPxX(x_bot_L), toPxY(0));
+        ctx.lineTo(toPxX(x_bot_R), toPxY(0));
+        ctx.lineTo(toPxX(x_berm_inner_R), toPxY(h1));
+        ctx.lineTo(toPxX(x_berm_outer_R), toPxY(h1));
+        ctx.lineTo(toPxX(x_top_R), toPxY(drawHeight));
+        ctx.strokeStyle = '#57534e';
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Water
+        if (d > 0) {
+            ctx.beginPath();
+            let wx_L, wx_R;
+            if (d <= h1) {
+                wx_L = -B/2 - z * d;
+                wx_R = B/2 + z * d;
+                ctx.moveTo(toPxX(wx_L), toPxY(d));
+                ctx.lineTo(toPxX(wx_R), toPxY(d));
+                ctx.lineTo(toPxX(x_bot_R), toPxY(0));
+                ctx.lineTo(toPxX(x_bot_L), toPxY(0));
+            } else {
+                const d_upper = d - h1;
+                wx_L = x_berm_outer_L - z * d_upper;
+                wx_R = x_berm_outer_R + z * d_upper;
+                ctx.moveTo(toPxX(wx_L), toPxY(d));
+                ctx.lineTo(toPxX(wx_R), toPxY(d));
+                ctx.lineTo(toPxX(x_berm_outer_R), toPxY(h1));
+                ctx.lineTo(toPxX(x_berm_inner_R), toPxY(h1));
+                ctx.lineTo(toPxX(x_bot_R), toPxY(0));
+                ctx.lineTo(toPxX(x_bot_L), toPxY(0));
+                ctx.lineTo(toPxX(x_berm_inner_L), toPxY(h1));
+                ctx.lineTo(toPxX(x_berm_outer_L), toPxY(h1));
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.4)';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(toPxX(wx_L), toPxY(d));
+            ctx.lineTo(toPxX(wx_R), toPxY(d));
+            ctx.strokeStyle = '#0ea5e9';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Water Level Label
+            ctx.fillStyle = '#0369a1';
+            ctx.font = 'bold 12px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText(`▼ WL ${d}m`, toPxX(wx_L) - 8, toPxY(d) + 4);
+        }
+
+        drawDimensions(ctx, toPxX, toPxY, B, h1, w1, z);
+    }
+
+    function drawDimensions(ctx, toPxX, toPxY, B, h1, w1, z) {
+        ctx.strokeStyle = '#475569';
+        ctx.fillStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+
+        const arrow = (x1, y1, x2, y2, text, offset) => {
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const head = 4;
+            ctx.beginPath(); ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - head * Math.cos(angle - Math.PI/6), y2 - head * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x2 - head * Math.cos(angle + Math.PI/6), y2 - head * Math.sin(angle + Math.PI/6));
+            ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x1, y1);
+            ctx.lineTo(x1 + head * Math.cos(angle - Math.PI/6), y1 + head * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x1 + head * Math.cos(angle + Math.PI/6), y1 + head * Math.sin(angle + Math.PI/6));
+            ctx.fill();
+            if (text) ctx.fillText(text, (x1+x2)/2, (y1+y2)/2 + offset);
+        };
+
+        const yB = toPxY(0) + 20;
+        arrow(toPxX(-B/2), yB, toPxX(B/2), yB, `B=${B}`, 4);
+
+        const yw1 = toPxY(h1) - 15;
+        const x_in = -B/2 - z * h1;
+        const x_out = x_in - w1;
+        arrow(toPxX(x_out), yw1, toPxX(x_in), yw1, `w1=${w1}`, -5);
+
+        const xh1 = toPxX(B/2 + z * h1 + w1) + 20;
+        arrow(xh1, toPxY(0), xh1, toPxY(h1), `h1=${h1}`, 5);
+        
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(toPxX(-B/2), toPxY(0)); ctx.lineTo(toPxX(-B/2), yB);
+        ctx.moveTo(toPxX(B/2), toPxY(0)); ctx.lineTo(toPxX(B/2), yB);
+        ctx.moveTo(toPxX(x_out), toPxY(h1)); ctx.lineTo(toPxX(x_out), yw1);
+        ctx.moveTo(toPxX(x_in), toPxY(h1)); ctx.lineTo(toPxX(x_in), yw1);
+        ctx.moveTo(toPxX(B/2 + z*h1 + w1), toPxY(h1)); ctx.lineTo(xh1, toPxY(h1));
+        ctx.moveTo(toPxX(B/2), toPxY(0)); ctx.lineTo(xh1, toPxY(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => input.addEventListener('input', calculateAndDraw));
+    
+    // Initial Load
+    setTimeout(resizeCanvas, 100);
+
+</script>
+
+</body>
+</html>
